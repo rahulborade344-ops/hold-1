@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Top Brand Race: one brand holds #1 at a time</title>
+<title>Top1Race: one brand holds #1 at a time</title>
 <meta name="description" content="One brand holds #1 at a time. Pay more than the brand above you to take the top spot.">
-<meta property="og:title" content="Top Brand Race: one brand holds #1 at a time">
+<meta property="og:title" content="Top1Race: one brand holds #1 at a time">
 <meta property="og:description" content="Pay more than the brand above you to take #1.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,7 +66,7 @@ details{border-bottom:1px solid var(--line);padding:.85rem 0}summary{cursor:poin
 </style>
 </head>
 <body>
-<div class="in"><div class="bar"><span>Top Brand Race</span><small><a href="#how">How it works</a><a href="#faq">Questions</a></small></div></div>
+<div class="in"><div class="bar"><span>Top1Race</span><small><a href="#how">How it works</a><a href="#faq">Questions</a></small></div></div>
 <section class="hero"><div class="fly" id="fly" aria-hidden="true"></div><div class="in" id="hero"><p>Loading the ranking…</p></div></section>
 <div class="belt" aria-hidden="true"><div class="track" id="track"></div></div>
 
@@ -90,7 +90,9 @@ details{border-bottom:1px solid var(--line);padding:.85rem 0}summary{cursor:poin
     </div>
   </section>
 
-  <section class="s"><h2>Leaderboard</h2><p class="help" style="margin-bottom:.6em">The 10 highest-paying brands. Amount shown is what each paid for the top spot.</p><ol id="ladder"></ol></section>
+  <section class="s"><h2>Leaderboard · Season <span id="seasonNo"></span></h2><p class="help" style="margin-bottom:.6em">The 10 highest-paying brands. Amount shown is what each paid for the top spot.</p><ol id="ladder"></ol></section>
+
+  <section class="s" id="hallSec" hidden><h2>Hall of Fame</h2><p class="help">Past seasons. Every brand that held a spot stays listed here.</p><div id="hall"></div></section>
 
   <section class="s" id="owner" hidden>
     <h2>Pending requests</h2>
@@ -107,6 +109,7 @@ details{border-bottom:1px solid var(--line);padding:.85rem 0}summary{cursor:poin
       <li><b>Send your request.</b> Add your brand, one-line pitch, website and the payment reference (UPI) or transaction hash (crypto).</li>
       <li><b>Get verified.</b> Once your payment is confirmed, your brand takes #1 on this page.</li>
       <li><b>Stay on top.</b> You hold #1 until another brand pays more. Then you move down the ladder, and your name and link stay listed.</li>
+      <li><b>New season every year.</b> The race runs from 1 January to 31 December. On 1 January the board resets and the price starts again from the first price. Past seasons move to the Hall of Fame.</li>
     </ol>
   </section>
 
@@ -115,11 +118,12 @@ details{border-bottom:1px solid var(--line);padding:.85rem 0}summary{cursor:poin
     <details><summary>Why does the price keep rising?</summary><p>Each new #1 must pay <span class="fst"></span> more than the brand it replaces.</p></details>
     <details><summary>How long until my brand goes live?</summary><p>The owner checks each payment by hand, so it isn’t instant. You appear at #1 as soon as your payment is confirmed.</p></details>
     <details><summary>What if another brand takes #1 before I’m verified?</summary><p>Your request goes out of date because the price has moved. Contact the owner to arrange a refund or to top up to the new price.</p></details>
+    <details><summary>What happens on 1 January?</summary><p>A new season starts. The leaderboard and price reset, and last season’s brands move to the Hall of Fame, where their name and link stay listed.</p></details>
     <details><summary>What can I list?</summary><p>A real brand with an https website. The owner can reject any request, including anything misleading, illegal or adult.</p></details>
   </section>
 
   <footer class="foot">
-    Placement on Top Brand Race is paid advertising. It is not a review, rating or endorsement of any brand.
+    Placement on Top1Race is paid advertising. It is not a review, rating or endorsement of any brand.
     <details><summary>Owner login</summary>
       <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username">
       <label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password">
@@ -164,8 +168,10 @@ function h(t,a={},...k){const e=document.createElement(t);for(const[x,v]of Objec
 const say=(sel,cls,msg)=>{const e=$(sel);e.className="status "+cls;e.textContent=msg};
 
 const ready=!FIREBASE_CONFIG.apiKey.startsWith("PASTE");
-let db,auth,slots=[],requests=[],loaded=false,failed=false,user=null,unsubReq=null,lastPay=0,lastMethod="",method="upi";
+let db,auth,slots=[],allSlots=[],past=[],requests=[],loaded=false,failed=false,user=null,unsubReq=null,lastPay=0,lastMethod="",method="upi";
 if(ready){const app=initializeApp(FIREBASE_CONFIG);db=getFirestore(app);auth=getAuth(app)}
+const SEASON=new Date().getFullYear();
+const seasonOf=x=>x.season||new Date(x.since||Date.now()).getFullYear();
 const nextPrice=()=>slots.length?slots[0].price+CONFIG.STEP:CONFIG.START;
 
 function renderHero(){
@@ -173,7 +179,7 @@ function renderHero(){
   if(!ready)return msg("Setup needed: paste your Firebase config into index.html. Steps are in SETUP.md.");
   if(failed)return msg("Can’t reach the ranking yet. Check your connection and refresh.");
   if(!loaded)return msg("Loading the ranking…");
-  if(!slots.length)return box.replaceChildren(h("span",{class:"rank"},"#1"),h("h1",{},"The top spot is empty"),h("p",{},"The first brand to claim it pays "+fmt(CONFIG.START)+"."));
+  if(!slots.length)return box.replaceChildren(h("span",{class:"rank"},"#1"),h("h1",{},"The top spot is empty"),h("p",{},"Season "+SEASON+" has started. The first brand to claim #1 pays "+fmt(CONFIG.START)+"."));
   const t=slots[0],u=safeUrl(t.url);
   box.replaceChildren(h("span",{class:"rank"},"#1"),h("h1",{},t.brand||"Unnamed brand"),
     t.tagline?h("p",{},t.tagline):null,
@@ -200,7 +206,7 @@ function renderPay(np){
   if(np===lastPay&&method===lastMethod)return;lastPay=np;lastMethod=method;
   if(method!=="upi"&&coin(method))return renderCrypto(np);
   method="upi";
-  const link="upi://pay?pa="+encodeURIComponent(CONFIG.PAY_TO)+"&pn="+encodeURIComponent("Top Brand Race")+"&am="+np+"&cu=INR&tn="+encodeURIComponent("Top Brand Race top spot");
+  const link="upi://pay?pa="+encodeURIComponent(CONFIG.PAY_TO)+"&pn="+encodeURIComponent("Top1Race")+"&am="+np+"&cu=INR&tn="+encodeURIComponent("Top1Race top spot");
   const qr=h("div",{class:"code"});
   const copy=h("button",{class:"alt",type:"button",onclick:async()=>{try{await navigator.clipboard.writeText(CONFIG.PAY_TO);copy.textContent="UPI ID copied"}catch(e){copy.textContent="Copy it from above"}}},"Copy UPI ID");
   $("#payBox").replaceChildren(payTabs(),
@@ -212,7 +218,7 @@ function renderPay(np){
 function renderPrice(){
   const np=nextPrice();
   $("#priceBig").textContent="To take #1: "+fmt(np);
-  $("#priceNote").textContent=slots.length?"Each new brand pays "+fmt(CONFIG.STEP)+" more than the brand above it. Pay once, move to the top, and stay there until someone pays more.":"The first brand pays "+fmt(CONFIG.START)+". Every brand after pays "+fmt(CONFIG.STEP)+" more than the one above it.";
+  $("#priceNote").textContent=slots.length?"Season "+SEASON+" · Each new brand pays "+fmt(CONFIG.STEP)+" more than the brand above it. Pay once, move to the top, and stay there until someone pays more. The board resets on 1 January.":"Season "+SEASON+" · The first brand pays "+fmt(CONFIG.START)+". Every brand after pays "+fmt(CONFIG.STEP)+" more than the one above it. The board resets on 1 January.";
   $("#openClaim").disabled=!(ready&&loaded);
   renderPay(np);
   document.querySelectorAll(".fs").forEach(e=>e.textContent=fmt(CONFIG.START));
@@ -231,10 +237,21 @@ function renderLadder(){
     return li;
   }));
 }
+function renderHall(){
+  const box=$("#hall"),sec=$("#hallSec");
+  sec.hidden=!past.length;if(!past.length)return;
+  const by={};for(const x of past)(by[seasonOf(x)]=by[seasonOf(x)]||[]).push(x);
+  box.replaceChildren(...Object.keys(by).sort((a,b)=>b-a).map(y=>{
+    const l=by[y].sort((a,b)=>b.price-a.price),c=l[0],u=safeUrl(c.url);
+    return h("div",{class:"req"},h("strong",{},"Season "+y+" champion: "),u?h("a",{href:u,target:"_blank",rel:"noopener noreferrer nofollow"},c.brand):c.brand,
+      h("span",{}," · "+fmt(c.price)),
+      l.length>1?h("div",{class:"help"},"Also on the board: "+l.slice(1,10).map(x=>x.brand+" ("+fmt(x.price)+")").join(", ")):null);
+  }));
+}
 function renderOwner(){
   $("#owner").hidden=!user;
   if(!user)return;
-  $("#earned").textContent="Total from live brands: "+fmt(slots.reduce((a,s)=>a+(s.price||0),0));
+  $("#earned").textContent="Total from all listed brands: "+fmt(allSlots.reduce((a,s)=>a+(s.price||0),0));
   const pend=requests.filter(r=>r.status==="pending").sort((a,b)=>a.createdAt-b.createdAt),need=nextPrice();
   $("#reqs").replaceChildren(...(pend.length?pend.map(r=>{
     const stale=r.price<need;
@@ -243,14 +260,15 @@ function renderOwner(){
       h("div",{class:"acts"},h("button",{disabled:stale?"":null,onclick:()=>approve(r)},"Approve"),h("button",{class:"alt",onclick:()=>reject(r)},"Reject")));
   }):[h("p",{class:"empty"},"No pending requests.")]));
 }
-const renderAll=()=>{renderHero();renderPrice();renderLadder();renderOwner()};
+document.getElementById("seasonNo").textContent=SEASON;
+const renderAll=()=>{renderHero();renderPrice();renderLadder();renderHall();renderOwner()};
 
 async function approve(r){
   const need=nextPrice();
   if(r.price<need)return say("#ownerStatus","bad","Out of date. The top spot now costs "+fmt(need)+".");
   try{
     const b=writeBatch(db);
-    b.set(doc(collection(db,"slots")),{brand:r.brand,tagline:r.tagline||"",url:r.url,price:r.price,since:Date.now()});
+    b.set(doc(collection(db,"slots")),{brand:r.brand,tagline:r.tagline||"",url:r.url,price:r.price,season:SEASON,since:Date.now()});
     b.update(doc(db,"requests",r.id),{status:"approved"});
     await b.commit();say("#ownerStatus","ok",r.brand+" is now #1.");
   }catch(e){say("#ownerStatus","bad","Couldn’t approve. Check that your UID is in the Firestore rules.")}
@@ -294,7 +312,7 @@ $("#logout").onclick=()=>signOut(auth);
 renderAll();loadRates();
 if(ready){
   onSnapshot(query(collection(db,"slots"),orderBy("price","desc")),
-    s=>{slots=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;failed=false;renderAll()},
+    s=>{allSlots=s.docs.map(d=>({id:d.id,...d.data()}));slots=allSlots.filter(x=>seasonOf(x)===SEASON);past=allSlots.filter(x=>seasonOf(x)!==SEASON);loaded=true;failed=false;renderAll()},
     ()=>{failed=true;renderAll()});
   onAuthStateChanged(auth,u=>{
     user=u;if(unsubReq){unsubReq();unsubReq=null}requests=[];
