@@ -232,7 +232,18 @@ async function send(){
 $("#openClaim").onclick=()=>{$("#claim").hidden=false;$("#fBrand").focus()};
 $("#cancel").onclick=()=>{$("#claim").hidden=true};
 $("#send").onclick=send;
-$("#login").onclick=()=>signInWithEmailAndPassword(auth,$("#lEmail").value.trim(),$("#lPass").value).catch(()=>say("#loginStatus","bad","Wrong email or password."));
+$("#login").onclick=async()=>{
+  if(!ready)return say("#loginStatus","bad","Setup needed: this copy of the site has no Firebase config. Upload the latest index.html.");
+  say("#loginStatus","","Logging in…");
+  try{
+    await signInWithEmailAndPassword(auth,$("#lEmail").value.trim(),$("#lPass").value);
+    say("#loginStatus","ok","Logged in. Scroll up to Pending requests.");
+    setTimeout(()=>$("#owner").scrollIntoView({behavior:"smooth"}),400);
+  }catch(e){
+    const c=(e&&e.code)||"";
+    say("#loginStatus","bad",/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"Wrong email or password.":c.includes("operation-not-allowed")?"Email/Password login isn’t turned on in Firebase Authentication.":c.includes("unauthorized-domain")?"Add rahulborade344-ops.github.io under Authorized domains in Firebase.":"Login failed"+(c?" ("+c+")":"")+".");
+  }
+};
 $("#logout").onclick=()=>signOut(auth);
 
 renderAll();
