@@ -104,7 +104,7 @@ details{border-bottom:1px solid var(--line);padding:.85rem 0}summary{cursor:poin
     <h2>How it works</h2>
     <ol class="steps">
       <li><b>Pay the current price.</b> The first brand pays <b class="fs"></b>. Every brand after pays <b class="fst"></b> more than the brand above it.</li>
-      <li><b>Send your request.</b> Add your brand, one-line pitch, website and the payment reference from your UPI app.</li>
+      <li><b>Send your request.</b> Add your brand, one-line pitch, website and the payment reference (UPI) or transaction hash (crypto).</li>
       <li><b>Get verified.</b> Once your payment is confirmed, your brand takes #1 on this page.</li>
       <li><b>Stay on top.</b> You hold #1 until another brand pays more. Then you move down the ladder, and your name and link stay listed.</li>
     </ol>
@@ -138,12 +138,24 @@ import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "htt
 const FIREBASE_CONFIG={apiKey:"AIzaSyDifiY904TX_-qHAPMAUTBjWQOMQyfMDUw",authDomain:"hold-1.firebaseapp.com",projectId:"hold-1",appId:"1:51488543570:web:03fae241ea68c1de48208b"};
 /* 2. Prices and UPI ID. */
 const CONFIG={START:10000,STEP:500,CUR:"₹",PAY_TO:"9923456114@axisbank",
-  /* 3. USDT (crypto). Paste your own wallet address. Leave it as PASTE... to hide the USDT option.
-     INR_PER_USDT is the fixed rate used to convert the rupee price. Update it when the market moves. */
-  USDT:{ADDRESS:"PASTE_YOUR_USDT_ADDRESS",NETWORK:"TRC-20 (Tron)",INR_PER_USDT:90}};
-const cryptoOn=!CONFIG.USDT.ADDRESS.startsWith("PASTE");
-const usdtFor=np=>(Math.ceil(np/CONFIG.USDT.INR_PER_USDT*100)/100).toFixed(2);
-
+  /* 3. Crypto. Wallet addresses are public receiving addresses. INR_PER_USDT is the fallback rate for USDT. */
+  INR_PER_USDT:90};
+const CRYPTO=[
+  {id:"usdt-trc20",label:"USDT (Tron)",sym:"USDT",net:"TRC-20 (Tron)",addr:"TBceS3srUpr3Wux8qbvKaJ6v7KpnTtnzgA",cg:"tether",dec:2,stable:true},
+  {id:"usdt-bep20",label:"USDT (BNB Chain)",sym:"USDT",net:"BEP-20 (BNB Smart Chain)",addr:"0xA4d3a5249a78c0e4833e1ECD6274457Bde9FE07a",cg:"tether",dec:2,stable:true},
+  {id:"btc",label:"Bitcoin",sym:"BTC",net:"Bitcoin (BTC)",addr:"bc1qnxvg6d7w0d9zup4h4e8kkxfqgnscyjeegxanap",cg:"bitcoin",dec:8},
+  {id:"eth",label:"Ethereum",sym:"ETH",net:"Ethereum (ERC-20 network)",addr:"0xA4d3a5249a78c0e4833e1ECD6274457Bde9FE07a",cg:"ethereum",dec:6},
+  {id:"bnb",label:"BNB",sym:"BNB",net:"BNB Smart Chain (BEP-20)",addr:"0xA4d3a5249a78c0e4833e1ECD6274457Bde9FE07a",cg:"binancecoin",dec:5},
+  {id:"sol",label:"Solana",sym:"SOL",net:"Solana (SOL)",addr:"CDDrYvp4v9dHcsunNFbxwWU6vL1jvaCZb4t1GLF8ztN6",cg:"solana",dec:4}
+];
+const rates={};let ratesAt=0;
+const coin=id=>CRYPTO.find(c=>c.id===id);
+const amountFor=(c,np)=>{const r=rates[c.cg]||(c.stable?CONFIG.INR_PER_USDT:0);if(!r)return null;const k=10**c.dec;return (Math.ceil(np/r*k)/k).toFixed(c.dec)};
+async function loadRates(){
+  if(Date.now()-ratesAt<60000)return;
+  try{const r=await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,solana,tether&vs_currencies=inr");const j=await r.json();
+    for(const c of CRYPTO)if(j[c.cg]&&j[c.cg].inr)rates[c.cg]=j[c.cg].inr;ratesAt=Date.now()}catch(e){}
+}
 const $=s=>document.querySelector(s);
 const fmt=n=>CONFIG.CUR+new Intl.NumberFormat("en-IN").format(n);
 const fdate=ms=>new Date(ms).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
@@ -169,29 +181,29 @@ function renderHero(){
     h("p",{class:"meta"},"Paid "+fmt(t.price)+" on "+fdate(t.since)));
 }
 function payTabs(){
-  if(!cryptoOn)return null;
-  const t=(m,l)=>h("button",{type:"button",class:method===m?"gold":"alt",onclick:()=>{method=m;lastPay=0;renderPay(nextPrice());
-    $("#fRef").placeholder=m==="usdt"?"Transaction hash (TxID)":"UPI transaction ID";
-    $("#lblRef").textContent=m==="usdt"?"Transaction hash (TxID)":"Payment reference"}},l);
-  return h("div",{style:"display:flex;gap:8px;margin-bottom:.8em"},t("upi","Pay with UPI"),t("usdt","Pay with USDT"));
+  const t=(m,l)=>h("button",{type:"button",class:method===m?"gold":"alt",style:"padding:.45em .8em",onclick:async()=>{method=m;
+    const u=m==="upi";$("#fRef").placeholder=u?"UPI transaction ID":"Transaction hash (TxID)";$("#lblRef").textContent=u?"Payment reference":"Transaction hash (TxID)";
+    lastMethod="";renderPay(nextPrice());if(!u){await loadRates();lastMethod="";renderPay(nextPrice())}}},l);
+  return h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-bottom:.8em"},t("upi","UPI"),...CRYPTO.map(c=>t(c.id,c.label)));
 }
-function renderUsdt(np){
-  const a=CONFIG.USDT.ADDRESS,amt=usdtFor(np),qr=h("div",{class:"code"});
-  const copy=h("button",{class:"alt",type:"button",onclick:async()=>{try{await navigator.clipboard.writeText(a);copy.textContent="Address copied"}catch(e){copy.textContent="Copy it from above"}}},"Copy address");
-  $("#payBox").replaceChildren(...[payTabs()].filter(Boolean),
-    h("div",{},"Step 1. Send ",h("strong",{},amt+" USDT")," on the ",h("strong",{},CONFIG.USDT.NETWORK)," network to:"),
-    h("div",{style:"margin:.5em 0;word-break:break-all;font-weight:600"},a),
-    h("div",{class:"qr"},qr,h("div",{},copy,h("div",{class:"help"},"Send only USDT on "+CONFIG.USDT.NETWORK+". Other coins or networks will be lost. Pay the network fee yourself so the full "+amt+" USDT arrives. Fixed rate: ₹"+CONFIG.USDT.INR_PER_USDT+" = 1 USDT."))),
-    h("div",{style:"margin-top:.8em"},"Step 2. Paste the transaction hash (TxID) below and send your request."));
-  try{if(window.QRCode)new QRCode(qr,{text:a,width:150,height:150})}catch(e){}
+function renderCrypto(np){
+  const c=coin(method),amt=amountFor(c,np),qr=h("div",{class:"code"});
+  const copy=h("button",{class:"alt",type:"button",onclick:async()=>{try{await navigator.clipboard.writeText(c.addr);copy.textContent="Address copied"}catch(e){copy.textContent="Copy it from above"}}},"Copy address");
+  $("#payBox").replaceChildren(payTabs(),
+    amt?h("div",{},"Step 1. Send ",h("strong",{},amt+" "+c.sym)," (about "+fmt(np)+") on the ",h("strong",{},c.net)," network to:"):h("div",{class:"bad"},"Live price is unavailable right now. Check your connection and tap the coin again."),
+    amt?h("div",{style:"margin:.5em 0;word-break:break-all;font-weight:600"},c.addr):null,
+    amt?h("div",{class:"qr"},qr,h("div",{},copy,h("div",{class:"help"},"Send only "+c.sym+" on "+c.net+". Other coins or networks will be lost. You pay the network fee, so make sure the full amount arrives. The amount uses the market price at the moment you opened this page; if the price has moved a lot, your request may be adjusted or refused."))):null,
+    amt?h("div",{style:"margin-top:.8em"},"Step 2. Paste the transaction hash (TxID) below and send your request."):null);
+  try{if(amt&&window.QRCode)new QRCode(qr,{text:c.addr,width:150,height:150})}catch(e){}
 }
 function renderPay(np){
   if(np===lastPay&&method===lastMethod)return;lastPay=np;lastMethod=method;
-  if(method==="usdt"&&cryptoOn)return renderUsdt(np);
+  if(method!=="upi"&&coin(method))return renderCrypto(np);
+  method="upi";
   const link="upi://pay?pa="+encodeURIComponent(CONFIG.PAY_TO)+"&pn="+encodeURIComponent("Hold #1")+"&am="+np+"&cu=INR&tn="+encodeURIComponent("Hold #1 top spot");
   const qr=h("div",{class:"code"});
   const copy=h("button",{class:"alt",type:"button",onclick:async()=>{try{await navigator.clipboard.writeText(CONFIG.PAY_TO);copy.textContent="UPI ID copied"}catch(e){copy.textContent="Copy it from above"}}},"Copy UPI ID");
-  $("#payBox").replaceChildren(...[payTabs()].filter(Boolean),
+  $("#payBox").replaceChildren(payTabs(),
     h("div",{},"Step 1. Pay ",h("strong",{},fmt(np))," to UPI ID ",h("strong",{},CONFIG.PAY_TO),"."),
     h("div",{class:"qr"},qr,h("div",{},h("a",{href:link},"Open in your UPI app"),h("div",{class:"help"},"If the link doesn’t open your app, scan the code or copy the UPI ID."),copy)),
     h("div",{style:"margin-top:.8em"},"Step 2. Paste the transaction reference below and send your request."));
@@ -226,8 +238,8 @@ function renderOwner(){
   const pend=requests.filter(r=>r.status==="pending").sort((a,b)=>a.createdAt-b.createdAt),need=nextPrice();
   $("#reqs").replaceChildren(...(pend.length?pend.map(r=>{
     const stale=r.price<need;
-    return h("div",{class:"req"},h("strong",{},r.brand),h("span",{}," paid "+fmt(r.price)+(r.method==="usdt"?" via USDT (≈ "+usdtFor(r.price)+" USDT)":" via UPI")),stale?h("span",{class:"tag"},"Price out of date"):null,
-      h("div",{},r.tagline||""),h("div",{class:"help"},(r.method==="usdt"?"TxID: ":"Reference: ")+r.ref+" · "+r.email+" · "+r.url),
+    return h("div",{class:"req"},h("strong",{},r.brand),h("span",{}," paid "+fmt(r.price)+(r.method&&r.method!=="upi"&&coin(r.method)?" via "+coin(r.method).label:" via UPI")),stale?h("span",{class:"tag"},"Price out of date"):null,
+      h("div",{},r.tagline||""),h("div",{class:"help"},(r.method&&r.method!=="upi"?"TxID: ":"Reference: ")+r.ref+" · "+r.email+" · "+r.url),
       h("div",{class:"acts"},h("button",{disabled:stale?"":null,onclick:()=>approve(r)},"Approve"),h("button",{class:"alt",onclick:()=>reject(r)},"Reject")));
   }):[h("p",{class:"empty"},"No pending requests.")]));
 }
@@ -249,12 +261,12 @@ async function reject(r){
 }
 async function send(){
   const v=s=>$(s).value.trim(),bad=m=>say("#formStatus","bad",m);
-  const d={brand:v("#fBrand"),tagline:v("#fTag"),url:v("#fUrl"),email:v("#fMail"),ref:v("#fRef"),method:method==="usdt"&&cryptoOn?"usdt":"upi"};
+  const d={brand:v("#fBrand"),tagline:v("#fTag"),url:v("#fUrl"),email:v("#fMail"),ref:v("#fRef"),method:method};
   if(v("#fWeb2"))return say("#formStatus","ok","Request sent.");
   if(!d.brand)return bad("Enter your brand name.");
   if(!safeUrl(d.url))return bad("Enter a website that starts with https://");
   if(!/^\S+@\S+\.\S+$/.test(d.email))return bad("Enter a valid email so the owner can reach you.");
-  if(d.ref.length<6)return bad(d.method==="usdt"?"Enter the transaction hash (TxID) of your USDT payment.":"Enter the payment reference from your UPI app.");
+  if(d.ref.length<6)return bad(d.method!=="upi"?"Enter the transaction hash (TxID) of your crypto payment.":"Enter the payment reference from your UPI app.");
   $("#send").disabled=true;
   try{
     await addDoc(collection(db,"requests"),{...d,price:nextPrice(),status:"pending",createdAt:Date.now()});
@@ -279,7 +291,7 @@ $("#login").onclick=async()=>{
 };
 $("#logout").onclick=()=>signOut(auth);
 
-renderAll();
+renderAll();loadRates();
 if(ready){
   onSnapshot(query(collection(db,"slots"),orderBy("price","desc")),
     s=>{slots=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;failed=false;renderAll()},
