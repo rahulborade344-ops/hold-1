@@ -54,11 +54,21 @@ ol{list-style:none;margin:0;padding:0}
 details{border-bottom:1px solid var(--line);padding:.85rem 0}summary{cursor:pointer;font-weight:600}details p{margin:.5em 0 0;color:var(--muted)}
 .tag{display:inline-block;border:1px solid var(--bad);color:var(--bad);border-radius:99px;padding:0 .6em;font-size:.85rem;margin-left:.4em}
 .foot{border-top:1px solid var(--line);margin-top:34px;padding:20px 0 44px;color:var(--muted);font-size:.9rem}
+.hero{position:relative;overflow:hidden}.hero .in{position:relative;z-index:1}
+.fly{position:absolute;inset:0;pointer-events:none}
+.fly span{position:absolute;opacity:.3;line-height:1;animation:bob var(--d,7s) ease-in-out infinite alternate;animation-delay:var(--l,0s)}
+@keyframes bob{from{transform:translate(0,0) rotate(-8deg)}to{transform:translate(var(--x,14px),-24px) rotate(8deg)}}
+.belt{overflow:hidden;background:var(--panel);border-bottom:1px solid var(--line)}
+.track{display:flex;width:max-content;padding:.55rem 0;font-size:1.7rem;line-height:1;animation:belt 30s linear infinite}
+.track span{margin-right:2.4rem}
+@keyframes belt{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.fly span,.track{animation:none}}
 </style>
 </head>
 <body>
 <div class="in"><div class="bar"><span>Hold #1</span><small><a href="#how">How it works</a><a href="#faq">Questions</a></small></div></div>
-<section class="hero"><div class="in" id="hero"><p>Loading the ranking…</p></div></section>
+<section class="hero"><div class="fly" id="fly" aria-hidden="true"></div><div class="in" id="hero"><p>Loading the ranking…</p></div></section>
+<div class="belt" aria-hidden="true"><div class="track" id="track"></div></div>
 
 <div class="in">
   <section class="price">
@@ -133,7 +143,7 @@ const $=s=>document.querySelector(s);
 const fmt=n=>CONFIG.CUR+new Intl.NumberFormat("en-IN").format(n);
 const fdate=ms=>new Date(ms).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
 const safeUrl=u=>typeof u==="string"&&/^https:\/\//i.test(u)?u:null;
-function h(t,a={},...k){const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==="class")e.className=v;else if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k.flat())if(c!=null)e.append(c);return e}
+function h(t,a={},...k){const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==="class")e.className=v;else if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else if(v!=null&&v!==false)e.setAttribute(x,v)}for(const c of k.flat())if(c!=null)e.append(c);return e}
 const say=(sel,cls,msg)=>{const e=$(sel);e.className="status "+cls;e.textContent=msg};
 
 const ready=!FIREBASE_CONFIG.apiKey.startsWith("PASTE");
@@ -259,6 +269,18 @@ if(ready){
     renderOwner();
   });
 }
+</script>
+<script>
+(function(){
+  const P=["👟","🚗","🚀","🛸","⌚","🎧","📱","👜","🕶️","🚲","🎮","💻","📷","🛵","✈️","🧢","🎒","👠"];
+  const fly=document.getElementById("fly"),track=document.getElementById("track");
+  P.slice(0,14).forEach((e,i)=>{
+    const s=document.createElement("span");s.textContent=e;
+    s.style.cssText="left:"+((i*37)%88+3)+"%;top:"+((i*53)%78+6)+"%;font-size:"+(1.5+(i%4)*.35)+"rem;--d:"+(5+(i%5))+"s;--l:-"+(i*.7)+"s;--x:"+(i%2?16:-16)+"px";
+    fly.append(s);
+  });
+  for(let k=0;k<2;k++)P.forEach(e=>{const s=document.createElement("span");s.textContent=e;track.append(s)});
+})();
 </script>
 </body>
 </html>
