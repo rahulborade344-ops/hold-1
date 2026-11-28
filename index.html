@@ -46,7 +46,7 @@ section.s{padding:26px 0 6px}
 ol{list-style:none;margin:0;padding:0}
 .row{position:relative;isolation:isolate;display:grid;grid-template-columns:2.4rem 1fr auto;gap:.6rem;align-items:center;padding:.85rem .6rem;border-bottom:1px solid var(--line)}
 .row::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);background:color-mix(in srgb,var(--cobalt) 13%,transparent);z-index:-1}
-.row .n{color:var(--muted);font-weight:600}.row .b{font-weight:600;overflow-wrap:anywhere}
+.row .n{color:var(--muted);font-weight:600;font-size:1.2rem}.row.first{background:color-mix(in srgb,var(--gold) 18%,transparent);border-radius:10px}.row .b{font-weight:600;overflow-wrap:anywhere}
 .row .b span{display:block;font-weight:400;color:var(--muted);font-size:.9rem}.row .p{font-weight:800}.row a{color:inherit}
 .empty{color:var(--muted)}
 .steps{counter-reset:s;display:grid;gap:14px}.steps li{counter-increment:s;position:relative;padding-left:2.7rem}
@@ -83,14 +83,14 @@ details{border-bottom:1px solid var(--line);padding:.85rem 0}summary{cursor:poin
       <label for="fUrl">Website</label><input id="fUrl" type="url" placeholder="https://yourbrand.com" inputmode="url">
       <label for="fMail">Your email</label><input id="fMail" type="email" autocomplete="email">
       <p class="help">Only the site owner sees your email and payment reference.</p>
-      <label for="fRef">Payment reference</label><input id="fRef" maxlength="60" placeholder="UPI transaction ID">
+      <label for="fRef" id="lblRef">Payment reference</label><input id="fRef" maxlength="60" placeholder="UPI transaction ID">
       <input class="hp" id="fWeb2" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div style="margin-top:1.1em"><button id="send">Send request</button> <button id="cancel" class="alt">Cancel</button></div>
       <div class="status" id="formStatus" role="status"></div>
     </div>
   </section>
 
-  <section class="s"><h2>Dethroned brands</h2><ol id="ladder"></ol></section>
+  <section class="s"><h2>Leaderboard</h2><p class="help" style="margin-bottom:.6em">The 10 highest-paying brands. Amount shown is what each paid for the top spot.</p><ol id="ladder"></ol></section>
 
   <section class="s" id="owner" hidden>
     <h2>Pending requests</h2>
@@ -137,7 +137,12 @@ import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "htt
 /* 1. Paste your Firebase web app config here (see SETUP.md). */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDifiY904TX_-qHAPMAUTBjWQOMQyfMDUw",authDomain:"hold-1.firebaseapp.com",projectId:"hold-1",appId:"1:51488543570:web:03fae241ea68c1de48208b"};
 /* 2. Prices and UPI ID. */
-const CONFIG={START:10000,STEP:500,CUR:"₹",PAY_TO:"9923456114@axisbank"};
+const CONFIG={START:10000,STEP:500,CUR:"₹",PAY_TO:"9923456114@axisbank",
+  /* 3. USDT (crypto). Paste your own wallet address. Leave it as PASTE... to hide the USDT option.
+     INR_PER_USDT is the fixed rate used to convert the rupee price. Update it when the market moves. */
+  USDT:{ADDRESS:"PASTE_YOUR_USDT_ADDRESS",NETWORK:"TRC-20 (Tron)",INR_PER_USDT:90}};
+const cryptoOn=!CONFIG.USDT.ADDRESS.startsWith("PASTE");
+const usdtFor=np=>(Math.ceil(np/CONFIG.USDT.INR_PER_USDT*100)/100).toFixed(2);
 
 const $=s=>document.querySelector(s);
 const fmt=n=>CONFIG.CUR+new Intl.NumberFormat("en-IN").format(n);
@@ -147,7 +152,7 @@ function h(t,a={},...k){const e=document.createElement(t);for(const[x,v]of Objec
 const say=(sel,cls,msg)=>{const e=$(sel);e.className="status "+cls;e.textContent=msg};
 
 const ready=!FIREBASE_CONFIG.apiKey.startsWith("PASTE");
-let db,auth,slots=[],requests=[],loaded=false,failed=false,user=null,unsubReq=null,lastPay=0;
+let db,auth,slots=[],requests=[],loaded=false,failed=false,user=null,unsubReq=null,lastPay=0,lastMethod="",method="upi";
 if(ready){const app=initializeApp(FIREBASE_CONFIG);db=getFirestore(app);auth=getAuth(app)}
 const nextPrice=()=>slots.length?slots[0].price+CONFIG.STEP:CONFIG.START;
 
@@ -163,12 +168,30 @@ function renderHero(){
     u?h("p",{},h("a",{href:u,target:"_blank",rel:"noopener noreferrer nofollow"},u.replace(/^https:\/\//i,""))):null,
     h("p",{class:"meta"},"Paid "+fmt(t.price)+" on "+fdate(t.since)));
 }
+function payTabs(){
+  if(!cryptoOn)return null;
+  const t=(m,l)=>h("button",{type:"button",class:method===m?"gold":"alt",onclick:()=>{method=m;lastPay=0;renderPay(nextPrice());
+    $("#fRef").placeholder=m==="usdt"?"Transaction hash (TxID)":"UPI transaction ID";
+    $("#lblRef").textContent=m==="usdt"?"Transaction hash (TxID)":"Payment reference"}},l);
+  return h("div",{style:"display:flex;gap:8px;margin-bottom:.8em"},t("upi","Pay with UPI"),t("usdt","Pay with USDT"));
+}
+function renderUsdt(np){
+  const a=CONFIG.USDT.ADDRESS,amt=usdtFor(np),qr=h("div",{class:"code"});
+  const copy=h("button",{class:"alt",type:"button",onclick:async()=>{try{await navigator.clipboard.writeText(a);copy.textContent="Address copied"}catch(e){copy.textContent="Copy it from above"}}},"Copy address");
+  $("#payBox").replaceChildren(...[payTabs()].filter(Boolean),
+    h("div",{},"Step 1. Send ",h("strong",{},amt+" USDT")," on the ",h("strong",{},CONFIG.USDT.NETWORK)," network to:"),
+    h("div",{style:"margin:.5em 0;word-break:break-all;font-weight:600"},a),
+    h("div",{class:"qr"},qr,h("div",{},copy,h("div",{class:"help"},"Send only USDT on "+CONFIG.USDT.NETWORK+". Other coins or networks will be lost. Pay the network fee yourself so the full "+amt+" USDT arrives. Fixed rate: ₹"+CONFIG.USDT.INR_PER_USDT+" = 1 USDT."))),
+    h("div",{style:"margin-top:.8em"},"Step 2. Paste the transaction hash (TxID) below and send your request."));
+  try{if(window.QRCode)new QRCode(qr,{text:a,width:150,height:150})}catch(e){}
+}
 function renderPay(np){
-  if(np===lastPay)return;lastPay=np;
+  if(np===lastPay&&method===lastMethod)return;lastPay=np;lastMethod=method;
+  if(method==="usdt"&&cryptoOn)return renderUsdt(np);
   const link="upi://pay?pa="+encodeURIComponent(CONFIG.PAY_TO)+"&pn="+encodeURIComponent("Hold #1")+"&am="+np+"&cu=INR&tn="+encodeURIComponent("Hold #1 top spot");
   const qr=h("div",{class:"code"});
   const copy=h("button",{class:"alt",type:"button",onclick:async()=>{try{await navigator.clipboard.writeText(CONFIG.PAY_TO);copy.textContent="UPI ID copied"}catch(e){copy.textContent="Copy it from above"}}},"Copy UPI ID");
-  $("#payBox").replaceChildren(
+  $("#payBox").replaceChildren(...[payTabs()].filter(Boolean),
     h("div",{},"Step 1. Pay ",h("strong",{},fmt(np))," to UPI ID ",h("strong",{},CONFIG.PAY_TO),"."),
     h("div",{class:"qr"},qr,h("div",{},h("a",{href:link},"Open in your UPI app"),h("div",{class:"help"},"If the link doesn’t open your app, scan the code or copy the UPI ID."),copy)),
     h("div",{style:"margin-top:.8em"},"Step 2. Paste the transaction reference below and send your request."));
@@ -184,12 +207,12 @@ function renderPrice(){
   document.querySelectorAll(".fst").forEach(e=>e.textContent=fmt(CONFIG.STEP));
 }
 function renderLadder(){
-  const ol=$("#ladder"),rest=slots.slice(1);
-  if(!rest.length){ol.replaceChildren(h("li",{class:"empty"},slots.length?"No brand has been dethroned yet.":"Nobody has paid yet."));return}
-  const top=slots[0].price||1;
-  ol.replaceChildren(...rest.map((s,i)=>{
+  const ol=$("#ladder"),list=slots.slice(0,10);
+  if(!list.length){ol.replaceChildren(h("li",{class:"empty"},"Nobody has paid yet. Be the first on the board."));return}
+  const top=list[0].price||1,medal=["🥇","🥈","🥉"];
+  ol.replaceChildren(...list.map((s,i)=>{
     const u=safeUrl(s.url);
-    const li=h("li",{class:"row"},h("span",{class:"n"},"#"+(i+2)),
+    const li=h("li",{class:"row"+(i===0?" first":"")},h("span",{class:"n"},i<3?medal[i]:"#"+(i+1)),
       h("div",{class:"b"},u?h("a",{href:u,target:"_blank",rel:"noopener noreferrer nofollow"},s.brand):s.brand,s.tagline?h("span",{},s.tagline):null),
       h("span",{class:"p"},fmt(s.price)));
     li.style.setProperty("--w",Math.max(4,Math.round(s.price/top*100))+"%");
@@ -203,8 +226,8 @@ function renderOwner(){
   const pend=requests.filter(r=>r.status==="pending").sort((a,b)=>a.createdAt-b.createdAt),need=nextPrice();
   $("#reqs").replaceChildren(...(pend.length?pend.map(r=>{
     const stale=r.price<need;
-    return h("div",{class:"req"},h("strong",{},r.brand),h("span",{}," paid "+fmt(r.price)),stale?h("span",{class:"tag"},"Price out of date"):null,
-      h("div",{},r.tagline||""),h("div",{class:"help"},"Reference: "+r.ref+" · "+r.email+" · "+r.url),
+    return h("div",{class:"req"},h("strong",{},r.brand),h("span",{}," paid "+fmt(r.price)+(r.method==="usdt"?" via USDT (≈ "+usdtFor(r.price)+" USDT)":" via UPI")),stale?h("span",{class:"tag"},"Price out of date"):null,
+      h("div",{},r.tagline||""),h("div",{class:"help"},(r.method==="usdt"?"TxID: ":"Reference: ")+r.ref+" · "+r.email+" · "+r.url),
       h("div",{class:"acts"},h("button",{disabled:stale?"":null,onclick:()=>approve(r)},"Approve"),h("button",{class:"alt",onclick:()=>reject(r)},"Reject")));
   }):[h("p",{class:"empty"},"No pending requests.")]));
 }
@@ -226,12 +249,12 @@ async function reject(r){
 }
 async function send(){
   const v=s=>$(s).value.trim(),bad=m=>say("#formStatus","bad",m);
-  const d={brand:v("#fBrand"),tagline:v("#fTag"),url:v("#fUrl"),email:v("#fMail"),ref:v("#fRef")};
+  const d={brand:v("#fBrand"),tagline:v("#fTag"),url:v("#fUrl"),email:v("#fMail"),ref:v("#fRef"),method:method==="usdt"&&cryptoOn?"usdt":"upi"};
   if(v("#fWeb2"))return say("#formStatus","ok","Request sent.");
   if(!d.brand)return bad("Enter your brand name.");
   if(!safeUrl(d.url))return bad("Enter a website that starts with https://");
   if(!/^\S+@\S+\.\S+$/.test(d.email))return bad("Enter a valid email so the owner can reach you.");
-  if(d.ref.length<6)return bad("Enter the payment reference from your UPI app.");
+  if(d.ref.length<6)return bad(d.method==="usdt"?"Enter the transaction hash (TxID) of your USDT payment.":"Enter the payment reference from your UPI app.");
   $("#send").disabled=true;
   try{
     await addDoc(collection(db,"requests"),{...d,price:nextPrice(),status:"pending",createdAt:Date.now()});
