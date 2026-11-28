@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hold #1: the top spot, one brand at a time</title>
+<meta name="description" content="One brand holds #1 at a time. Pay more than the brand above you to take the top spot.">
+<meta property="og:title" content="Hold #1: the top spot, one brand at a time">
+<meta property="og:description" content="Pay more than the brand above you to take #1.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#F5F6FA;--ink:#12141F;--muted:#5B6076;--line:#D9DCE8;--cobalt:#2B3BFF;--gold:#FFB81C;--panel:#fff;--ok:#0E8A4F;--bad:#C0362C}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1018;--ink:#EEF0F8;--muted:#9AA0B8;--line:#2A2E42;--cobalt:#4A58FF;--panel:#161926;--ok:#3DD68C;--bad:#FF7A6E}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:1.05rem;line-height:1.5}
+.in{max-width:820px;margin:0 auto;padding:0 clamp(16px,5vw,32px)}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-weight:800}
+.bar small{font-weight:400;color:var(--muted)}.bar small a{color:inherit;margin-left:14px}
+.hero{background:var(--cobalt);color:#fff;padding:clamp(24px,6vw,56px) 0 clamp(28px,6vw,60px)}
+.rank{display:inline-block;background:var(--gold);color:#12141F;font-weight:800;padding:2px 12px;border-radius:99px;font-size:.9rem}
+.hero h1{font-size:clamp(2.6rem,11vw,6.2rem);line-height:.95;letter-spacing:-.03em;font-weight:800;margin:.3em 0 .25em;overflow-wrap:anywhere}
+.hero p{margin:.2em 0;font-size:1.2rem;max-width:34em}.hero a{color:#fff;font-weight:600}
+.hero .meta{opacity:.85;font-size:.95rem;margin-top:1rem}
+.price{padding:clamp(22px,5vw,40px) 0 8px}
+.price .big{font-size:clamp(1.8rem,6vw,2.8rem);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.price p{color:var(--muted);margin:.4em 0 1em;max-width:36em}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);padding:.65em 1.2em}
+button.alt{background:transparent;color:var(--ink)}button.gold{background:var(--gold);border-color:var(--gold);color:#12141F}
+button:disabled{opacity:.45;cursor:not-allowed}
+:is(button,input,a,summary):focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.claim,.req{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,4vw,28px);margin:12px 0;overflow-wrap:anywhere}
+.req{padding:14px 16px;border-radius:12px}.req .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+h2{margin:0 0 .45em;font-size:1.4rem;letter-spacing:-.01em}
+.pay{background:var(--bg);border-radius:10px;padding:.8em 1em;margin:.6em 0 1em}
+label{display:block;font-weight:600;margin:.9em 0 .25em}
+input{width:100%;font:inherit;padding:.6em .75em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.help{color:var(--muted);font-size:.9rem;margin:.2em 0 0}.hp{position:absolute;left:-9999px}
+.status{margin-top:.9em;font-weight:600}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:.7em}
+.qr .code{background:#fff;padding:8px;border-radius:10px;line-height:0;min-width:166px;min-height:166px}
+section.s{padding:26px 0 6px}
+ol{list-style:none;margin:0;padding:0}
+.row{position:relative;isolation:isolate;display:grid;grid-template-columns:2.4rem 1fr auto;gap:.6rem;align-items:center;padding:.85rem .6rem;border-bottom:1px solid var(--line)}
+.row::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);background:color-mix(in srgb,var(--cobalt) 13%,transparent);z-index:-1}
+.row .n{color:var(--muted);font-weight:600}.row .b{font-weight:600;overflow-wrap:anywhere}
+.row .b span{display:block;font-weight:400;color:var(--muted);font-size:.9rem}.row .p{font-weight:800}.row a{color:inherit}
+.empty{color:var(--muted)}
+.steps{counter-reset:s;display:grid;gap:14px}.steps li{counter-increment:s;position:relative;padding-left:2.7rem}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--gold);color:#12141F;font-weight:800;display:grid;place-items:center}
+details{border-bottom:1px solid var(--line);padding:.85rem 0}summary{cursor:pointer;font-weight:600}details p{margin:.5em 0 0;color:var(--muted)}
+.tag{display:inline-block;border:1px solid var(--bad);color:var(--bad);border-radius:99px;padding:0 .6em;font-size:.85rem;margin-left:.4em}
+.foot{border-top:1px solid var(--line);margin-top:34px;padding:20px 0 44px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="in"><div class="bar"><span>Hold #1</span><small><a href="#how">How it works</a><a href="#faq">Questions</a></small></div></div>
+<section class="hero"><div class="in" id="hero"><p>Loading the ranking…</p></div></section>
+
+<div class="in">
+  <section class="price">
+    <div class="big" id="priceBig"></div>
+    <p id="priceNote"></p>
+    <button id="openClaim" class="gold" disabled>Claim the top spot</button>
+    <div class="claim" id="claim" hidden>
+      <h2>Your request</h2>
+      <div class="pay" id="payBox"></div>
+      <label for="fBrand">Brand name</label><input id="fBrand" maxlength="60" autocomplete="organization">
+      <label for="fTag">One-line pitch</label><input id="fTag" maxlength="90">
+      <label for="fUrl">Website</label><input id="fUrl" type="url" placeholder="https://yourbrand.com" inputmode="url">
+      <label for="fMail">Your email</label><input id="fMail" type="email" autocomplete="email">
+      <p class="help">Only the site owner sees your email and payment reference.</p>
+      <label for="fRef">Payment reference</label><input id="fRef" maxlength="60" placeholder="UPI transaction ID">
+      <input class="hp" id="fWeb2" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div style="margin-top:1.1em"><button id="send">Send request</button> <button id="cancel" class="alt">Cancel</button></div>
+      <div class="status" id="formStatus" role="status"></div>
+    </div>
+  </section>
+
+  <section class="s"><h2>Dethroned brands</h2><ol id="ladder"></ol></section>
+
+  <section class="s" id="owner" hidden>
+    <h2>Pending requests</h2>
+    <p class="help" id="earned"></p>
+    <div id="reqs"></div>
+    <div class="status" id="ownerStatus" role="status"></div>
+    <button class="alt" id="logout">Log out</button>
+  </section>
+
+  <section class="s" id="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Pay the current price.</b> The first brand pays <b class="fs"></b>. Every brand after pays <b class="fst"></b> more than the brand above it.</li>
+      <li><b>Send your request.</b> Add your brand, one-line pitch, website and the payment reference from your UPI app.</li>
+      <li><b>Get verified.</b> Once your payment is confirmed, your brand takes #1 on this page.</li>
+      <li><b>Stay on top.</b> You hold #1 until another brand pays more. Then you move down the ladder, and your name and link stay listed.</li>
+    </ol>
+  </section>
+
+  <section class="s" id="faq">
+    <h2>Questions</h2>
+    <details><summary>Why does the price keep rising?</summary><p>Each new #1 must pay <span class="fst"></span> more than the brand it replaces.</p></details>
+    <details><summary>How long until my brand goes live?</summary><p>The owner checks each payment by hand, so it isn’t instant. You appear at #1 as soon as your payment is confirmed.</p></details>
+    <details><summary>What if another brand takes #1 before I’m verified?</summary><p>Your request goes out of date because the price has moved. Contact the owner to arrange a refund or to top up to the new price.</p></details>
+    <details><summary>What can I list?</summary><p>A real brand with an https website. The owner can reject any request, including anything misleading, illegal or adult.</p></details>
+  </section>
+
+  <footer class="foot">
+    Placement on Hold #1 is paid advertising. It is not a review, rating or endorsement of any brand.
+    <details><summary>Owner login</summary>
+      <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username">
+      <label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password">
+      <div style="margin-top:.8em"><button id="login">Log in</button></div>
+      <div class="status" id="loginStatus" role="status"></div>
+    </details>
+  </footer>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,query,orderBy,onSnapshot,addDoc,doc,writeBatch,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/* 1. Paste your Firebase web app config here (see SETUP.md). */
+const FIREBASE_CONFIG={apiKey:"AIzaSyDifiY904TX_-qHAPMAUTBjWQOMQyfMDUw",authDomain:"hold-1.firebaseapp.com",projectId:"hold-1",appId:"1:51488543570:web:03fae241ea68c1de48208b"};
+/* 2. Prices and UPI ID. */
+const CONFIG={START:10000,STEP:500,CUR:"₹",PAY_TO:"9923456114@axisbank"};
+
+const $=s=>document.querySelector(s);
+const fmt=n=>CONFIG.CUR+new Intl.NumberFormat("en-IN").format(n);
+const fdate=ms=>new Date(ms).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const safeUrl=u=>typeof u==="string"&&/^https:\/\//i.test(u)?u:null;
+function h(t,a={},...k){const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==="class")e.className=v;else if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k.flat())if(c!=null)e.append(c);return e}
+const say=(sel,cls,msg)=>{const e=$(sel);e.className="status "+cls;e.textContent=msg};
+
+const ready=!FIREBASE_CONFIG.apiKey.startsWith("PASTE");
+let db,auth,slots=[],requests=[],loaded=false,failed=false,user=null,unsubReq=null,lastPay=0;
+if(ready){const app=initializeApp(FIREBASE_CONFIG);db=getFirestore(app);auth=getAuth(app)}
+const nextPrice=()=>slots.length?slots[0].price+CONFIG.STEP:CONFIG.START;
+
+function renderHero(){
+  const box=$("#hero"),msg=t=>box.replaceChildren(h("p",{},t));
+  if(!ready)return msg("Setup needed: paste your Firebase config into index.html. Steps are in SETUP.md.");
+  if(failed)return msg("Can’t reach the ranking yet. Check your connection and refresh.");
+  if(!loaded)return msg("Loading the ranking…");
+  if(!slots.length)return box.replaceChildren(h("span",{class:"rank"},"#1"),h("h1",{},"The top spot is empty"),h("p",{},"The first brand to claim it pays "+fmt(CONFIG.START)+"."));
+  const t=slots[0],u=safeUrl(t.url);
+  box.replaceChildren(h("span",{class:"rank"},"#1"),h("h1",{},t.brand||"Unnamed brand"),
+    t.tagline?h("p",{},t.tagline):null,
+    u?h("p",{},h("a",{href:u,target:"_blank",rel:"noopener noreferrer nofollow"},u.replace(/^https:\/\//i,""))):null,
+    h("p",{class:"meta"},"Paid "+fmt(t.price)+" on "+fdate(t.since)));
+}
+function renderPay(np){
+  if(np===lastPay)return;lastPay=np;
+  const link="upi://pay?pa="+encodeURIComponent(CONFIG.PAY_TO)+"&pn="+encodeURIComponent("Hold #1")+"&am="+np+"&cu=INR&tn="+encodeURIComponent("Hold #1 top spot");
+  const qr=h("div",{class:"code"});
+  const copy=h("button",{class:"alt",type:"button",onclick:async()=>{try{await navigator.clipboard.writeText(CONFIG.PAY_TO);copy.textContent="UPI ID copied"}catch(e){copy.textContent="Copy it from above"}}},"Copy UPI ID");
+  $("#payBox").replaceChildren(
+    h("div",{},"Step 1. Pay ",h("strong",{},fmt(np))," to UPI ID ",h("strong",{},CONFIG.PAY_TO),"."),
+    h("div",{class:"qr"},qr,h("div",{},h("a",{href:link},"Open in your UPI app"),h("div",{class:"help"},"If the link doesn’t open your app, scan the code or copy the UPI ID."),copy)),
+    h("div",{style:"margin-top:.8em"},"Step 2. Paste the transaction reference below and send your request."));
+  try{if(window.QRCode)new QRCode(qr,{text:link,width:150,height:150})}catch(e){}
+}
+function renderPrice(){
+  const np=nextPrice();
+  $("#priceBig").textContent="To take #1: "+fmt(np);
+  $("#priceNote").textContent=slots.length?"Each new brand pays "+fmt(CONFIG.STEP)+" more than the brand above it. Pay once, move to the top, and stay there until someone pays more.":"The first brand pays "+fmt(CONFIG.START)+". Every brand after pays "+fmt(CONFIG.STEP)+" more than the one above it.";
+  $("#openClaim").disabled=!(ready&&loaded);
+  renderPay(np);
+  document.querySelectorAll(".fs").forEach(e=>e.textContent=fmt(CONFIG.START));
+  document.querySelectorAll(".fst").forEach(e=>e.textContent=fmt(CONFIG.STEP));
+}
+function renderLadder(){
+  const ol=$("#ladder"),rest=slots.slice(1);
+  if(!rest.length){ol.replaceChildren(h("li",{class:"empty"},slots.length?"No brand has been dethroned yet.":"Nobody has paid yet."));return}
+  const top=slots[0].price||1;
+  ol.replaceChildren(...rest.map((s,i)=>{
+    const u=safeUrl(s.url);
+    const li=h("li",{class:"row"},h("span",{class:"n"},"#"+(i+2)),
+      h("div",{class:"b"},u?h("a",{href:u,target:"_blank",rel:"noopener noreferrer nofollow"},s.brand):s.brand,s.tagline?h("span",{},s.tagline):null),
+      h("span",{class:"p"},fmt(s.price)));
+    li.style.setProperty("--w",Math.max(4,Math.round(s.price/top*100))+"%");
+    return li;
+  }));
+}
+function renderOwner(){
+  $("#owner").hidden=!user;
+  if(!user)return;
+  $("#earned").textContent="Total from live brands: "+fmt(slots.reduce((a,s)=>a+(s.price||0),0));
+  const pend=requests.filter(r=>r.status==="pending").sort((a,b)=>a.createdAt-b.createdAt),need=nextPrice();
+  $("#reqs").replaceChildren(...(pend.length?pend.map(r=>{
+    const stale=r.price<need;
+    return h("div",{class:"req"},h("strong",{},r.brand),h("span",{}," paid "+fmt(r.price)),stale?h("span",{class:"tag"},"Price out of date"):null,
+      h("div",{},r.tagline||""),h("div",{class:"help"},"Reference: "+r.ref+" · "+r.email+" · "+r.url),
+      h("div",{class:"acts"},h("button",{disabled:stale?"":null,onclick:()=>approve(r)},"Approve"),h("button",{class:"alt",onclick:()=>reject(r)},"Reject")));
+  }):[h("p",{class:"empty"},"No pending requests.")]));
+}
+const renderAll=()=>{renderHero();renderPrice();renderLadder();renderOwner()};
+
+async function approve(r){
+  const need=nextPrice();
+  if(r.price<need)return say("#ownerStatus","bad","Out of date. The top spot now costs "+fmt(need)+".");
+  try{
+    const b=writeBatch(db);
+    b.set(doc(collection(db,"slots")),{brand:r.brand,tagline:r.tagline||"",url:r.url,price:r.price,since:Date.now()});
+    b.update(doc(db,"requests",r.id),{status:"approved"});
+    await b.commit();say("#ownerStatus","ok",r.brand+" is now #1.");
+  }catch(e){say("#ownerStatus","bad","Couldn’t approve. Check that your UID is in the Firestore rules.")}
+}
+async function reject(r){
+  try{await updateDoc(doc(db,"requests",r.id),{status:"rejected"});say("#ownerStatus","","Request rejected.")}
+  catch(e){say("#ownerStatus","bad","Couldn’t update this request.")}
+}
+async function send(){
+  const v=s=>$(s).value.trim(),bad=m=>say("#formStatus","bad",m);
+  const d={brand:v("#fBrand"),tagline:v("#fTag"),url:v("#fUrl"),email:v("#fMail"),ref:v("#fRef")};
+  if(v("#fWeb2"))return say("#formStatus","ok","Request sent.");
+  if(!d.brand)return bad("Enter your brand name.");
+  if(!safeUrl(d.url))return bad("Enter a website that starts with https://");
+  if(!/^\S+@\S+\.\S+$/.test(d.email))return bad("Enter a valid email so the owner can reach you.");
+  if(d.ref.length<6)return bad("Enter the payment reference from your UPI app.");
+  $("#send").disabled=true;
+  try{
+    await addDoc(collection(db,"requests"),{...d,price:nextPrice(),status:"pending",createdAt:Date.now()});
+    say("#formStatus","ok","Request sent. You’ll appear at #1 once the owner verifies your payment.");
+  }catch(e){bad("Couldn’t send your request. Check your details and try again.")}
+  $("#send").disabled=false;
+}
+$("#openClaim").onclick=()=>{$("#claim").hidden=false;$("#fBrand").focus()};
+$("#cancel").onclick=()=>{$("#claim").hidden=true};
+$("#send").onclick=send;
+$("#login").onclick=()=>signInWithEmailAndPassword(auth,$("#lEmail").value.trim(),$("#lPass").value).catch(()=>say("#loginStatus","bad","Wrong email or password."));
+$("#logout").onclick=()=>signOut(auth);
+
+renderAll();
+if(ready){
+  onSnapshot(query(collection(db,"slots"),orderBy("price","desc")),
+    s=>{slots=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;failed=false;renderAll()},
+    ()=>{failed=true;renderAll()});
+  onAuthStateChanged(auth,u=>{
+    user=u;if(unsubReq){unsubReq();unsubReq=null}requests=[];
+    if(u)unsubReq=onSnapshot(collection(db,"requests"),
+      s=>{requests=s.docs.map(d=>({id:d.id,...d.data()}));renderOwner()},
+      ()=>say("#ownerStatus","bad","Can’t load requests. This account isn’t the owner in your Firestore rules."));
+    renderOwner();
+  });
+}
+</script>
+</body>
+</html>
